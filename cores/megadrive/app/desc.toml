@@ -1,0 +1,127 @@
+# Made from the example core's file (cores/example/app/desc.toml). Owned by this core, yours to change; it is not part of the host contract.
+# What this file fixes: a 320 x 224 RGB565 picture ([video] w and h), shown 3 x 3 on 1920 x 1080, four buffers of 256 KiB from 0x01800000.
+#
+# The description of the Mega Drive core (record 6 of its .cor, compiled by the SDK's tools/descrec.py): its identity, the library that is its
+# code, the picture, Freeze, the menu. The registers are named as "block.property" of gateware.toml. `bin/menusim --desc app/desc.toml` of the
+# SDK shows the menu on the Mac.
+toml_a = "gateware.toml"
+
+[core]
+id = "MEGA"
+name = "Mega Drive"
+title = "Mega Drive"
+short_title = "MEGADRIVE"
+folder = "megadrive"
+store = "Mega Drive Settings"
+min_contract = 1
+reset_ms = 20
+# media.poll runs engines_poll → pad_pace (writes pad.p1/p2). Without this, XInput LEDs work
+# but button words never reach the gateware.
+service_op = "media.poll"
+service_period_ms = 8
+poll_when_frozen = true
+hooks = "megadrive"             # the code of the core is the library megadrive (lib/megadrive.cc): it exports the core hooks
+caps = ["pad"]                # lets usb_xinput claim Xbox pads; [pad] below also sets has_pad. Cartridge is raw DDR2 + cart_go.
+needs_program = "Load a cartridge"
+program_ext = ".md"              # the first-start picker; .bin and .gen are still offered as file types
+
+# 320 x 224 RGB565, shown 3 x 3 (960 x 672) and centred on 1920 x 1080. The descriptor allows scale 1 to 3. Four buffers of 256 KiB from 0x01800000.
+[video]
+w = 320
+h = 224
+scale = 3
+x0 = 480
+y0 = 204
+fb_base = "video.fb_base.reset"
+fb_stride = "video.fb_stride.reset"
+nbuf = 4
+reg_latest = "video.fb_latest"
+reg_seq = "video.frame_seq"
+reg_fb_base = "video.fb_base"
+reg_fb_stride = "video.fb_stride"
+
+[freeze]
+reg_status = "machine.status"
+mask = 0x02
+timeout_ms = 200
+
+# ---- sound. The bits are active high in pad.ena (reset 0x07: FM, PSG and the limiter on).
+[[core_setting]]
+key = "FM"
+group = "audio"
+values = ["Off", "On"]
+default = 1
+when = "live"
+reg_bind = { reg = "pad.ena", shift = 0, mask = 1 }
+
+[[core_setting]]
+key = "PSG"
+group = "audio"
+values = ["Off", "On"]
+default = 1
+when = "live"
+reg_bind = { reg = "pad.ena", shift = 1, mask = 1 }
+
+[[core_setting]]
+key = "FM limiter"
+group = "audio"
+values = ["Off", "On"]
+default = 1
+when = "live"
+reg_bind = { reg = "pad.ena", shift = 2, mask = 1 }
+
+[[core_setting]]
+key = "Swap pads"
+group = "input"
+values = ["Off", "On"]
+when = "live"
+reg_bind = { reg = "pad.ena", shift = 3, mask = 1 }
+
+[pad]
+output = "registers"
+buttons = ["Up", "Down", "Left", "Right", "A", "B", "C", "Start"]
+default = ["up", "down", "left", "right", "face_left", "face_bottom", "face_right", "start"]
+regs = ["pad.p1", "pad.p2"]
+
+# ---- tasks
+[[task]]
+label = "Save picture to file"
+op = "megadrive.save"
+
+[[task]]
+label = "Reset"
+op = "machine.cold_reset"
+closes_menu = true
+
+# A .bin, .gen or .md is the raw cartridge, at most 4 MiB. A .zip holds one of those (store or deflate). The library writes DDR2 at 0x01000000 and then sets cart_go.
+[[filetype]]
+ext = ".bin"
+  [[filetype.action]]
+  label = "Load cartridge"
+  op = "megadrive.load"
+  bind = [ { arg = "path", file = true } ]
+  closes_menu = true
+
+[[filetype]]
+ext = ".gen"
+  [[filetype.action]]
+  label = "Load cartridge"
+  op = "megadrive.load"
+  bind = [ { arg = "path", file = true } ]
+  closes_menu = true
+
+[[filetype]]
+ext = ".md"
+  [[filetype.action]]
+  label = "Load cartridge"
+  op = "megadrive.load"
+  bind = [ { arg = "path", file = true } ]
+  closes_menu = true
+
+[[filetype]]
+ext = ".zip"
+  [[filetype.action]]
+  label = "Load cartridge"
+  op = "megadrive.load"
+  bind = [ { arg = "path", file = true } ]
+  closes_menu = true
