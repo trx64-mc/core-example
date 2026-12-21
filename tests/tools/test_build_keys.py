@@ -9,6 +9,7 @@
   B3  a wrong value stops with a message naming core.toml and the key: wrong type, .., absolute path, missing path, a file for a directory,
       a directory for a file, a path under sim/
   B4  the keys are in CORE_KEYS and move the key's build values one by one; a core that names none has "" for each
+  B6  sv (read_verilog -sv): a bool, validated; a later key: a core that does not set it keeps its build values
   B5  a build key added to CORE_KEYS later moves no build values of a core that does not set it, and moves them when it does
 """
 import os
@@ -62,6 +63,11 @@ def main():
         good = 'vhdl2008 = true\ninclude_dirs = ["rtl/inc"]\ndata_files = ["rtl/t.uc"]\n'
         c, err = read(td, good)
         check(err is None and c["vhdl2008"] is True and c["include_dirs"] == ["rtl/inc"] and c["data_files"] == ["rtl/t.uc"], "B2 all three keys accepted (%s)" % err)
+        c, err = read(td, 'sv = true\n')
+        check(err is None and c["sv"] is True, "B6 sv = true accepted (%s)" % err)
+        for text in ('sv = "yes"\n', 'sv = 1\n', 'sv = [true]\n'):
+            c, err = read(td, text)
+            check(err is not None and "cores/t/core.toml" in err and "sv" in err, "B6 refused, naming file and key: %s" % text.strip())
         c, err = read(td, 'vhdl2008 = false\ninclude_dirs = []\ndata_files = []\n')
         check(err is None, "B2 false and empty lists accepted (%s)" % err)
 
@@ -105,6 +111,11 @@ def main():
         moved = keys.build_values(dict(base, **{k: val}))
         others = [o for o in ref if o != k and moved[o] != ref[o]]
         check(moved[k] != ref[k] and not others, "B4 %s moves the build values, and only its own" % k)
+    check("sv" in keys.CORE_KEYS and "sv" not in keys.CORE_KEYS_ALWAYS, "B6 sv is a later key: in CORE_KEYS, not in CORE_KEYS_ALWAYS")
+    check(keys.build_values(base) == ref and "sv" not in ref, "B6 a core that does not set sv has the same build values as before")
+    moved = keys.build_values(dict(base, sv=True))
+    check(moved.get("sv") is True and {o: moved[o] for o in ref} == ref, "B6 sv = true moves the build values by its own key only")
+    check(keys.build_values(dict(base, sv=False)) != ref, "B6 sv = false, once set, is in the build values")
     saved = keys.CORE_KEYS
     keys.CORE_KEYS = saved + ["t_later"]
     try:
