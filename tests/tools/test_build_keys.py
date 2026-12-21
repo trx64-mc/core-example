@@ -10,6 +10,7 @@
       a directory for a file, a path under sim/
   B4  the keys are in CORE_KEYS and move the key's build values one by one; a core that names none has "" for each
   B6  sv (read_verilog -sv): a bool, validated; a later key: a core that does not set it keeps its build values
+  B7  tools/layer2_ports.py reads the ports of a layer2 module that has a parameter list #( ... ) before them (the Amiga's), as of one without
   B5  a build key added to CORE_KEYS later moves no build values of a core that does not set it, and moves them when it does
 """
 import os
@@ -21,6 +22,7 @@ sys.path.insert(0, os.path.join(ROOT, "tools"))
 sys.path.insert(0, os.path.join(ROOT, "ci"))
 import trx64cfg  # noqa: E402
 import keys  # noqa: E402
+import layer2_ports  # noqa: E402
 
 FAILS = []
 KEYS = ("vhdl2008", "include_dirs", "data_files")
@@ -116,6 +118,13 @@ def main():
     moved = keys.build_values(dict(base, sv=True))
     check(moved.get("sv") is True and {o: moved[o] for o in ref} == ref, "B6 sv = true moves the build values by its own key only")
     check(keys.build_values(dict(base, sv=False)) != ref, "B6 sv = false, once set, is in the build values")
+    with tempfile.TemporaryDirectory() as td:
+        ports = "(\n  input wire clk, // the clock\n  output reg [7:0] q,\n  input signed [3:0] s\n);\nendmodule\n"
+        want = {"clk": ("input", "[0:0]", False), "q": ("output", "[7:0]", False), "s": ("input", "[3:0]", True)}
+        for name, head in (("plain", "module layer2_t "), ("params", "module layer2_t #(\n  parameter integer A = (2 * 3), // (a comment)\n  parameter B = 1\n) ")):
+            f = os.path.join(td, name + ".v")
+            open(f, "w").write(head + ports)
+            check(layer2_ports.module_ports(f, "layer2_t") == want, "B7 layer2_ports reads the ports of a module (%s)" % name)
     saved = keys.CORE_KEYS
     keys.CORE_KEYS = saved + ["t_later"]
     try:
