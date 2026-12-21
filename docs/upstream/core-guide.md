@@ -1,6 +1,6 @@
-# Building a core in a fork
+# Building a core
 
-This is the guide for a core in a fork of this repository. It names this repository's tree and files. MultiCore's own core guide
+This is the guide for a core. It names this repository's tree and files. MultiCore's own core guide
 ([multicore/core-guide.md](multicore/core-guide.md)) is the background it was written from: that text describes MultiCore's tree
 (`coreapp/cores/<name>.cc`, `host/layers.txt`, `mono/`, DFX partials), not yours. Read it for what the host does for a core (its
 sections 4 and 6); do not follow its file names or its build steps.
@@ -10,11 +10,11 @@ sections 4 and 6); do not follow its file names or its build steps.
 A core is a **large core** (ADR-0065, [multicore/adr-0065-large-cores-only.md](multicore/adr-0065-large-cores-only.md)): one full
 bitstream of the XC7A50T that holds the host's top and your machine, packed with your app and an icon into one `.cor`. The host menu
 starts it; the way back to the menu is a reconfiguration from flash (below). There is no partition, no partial bitstream and no
-`pb_l2`. DFX cores belonged to 0.3.x; nothing in a fork builds one, so skip section 3 of the MultiCore guide.
+`pb_l2`. DFX cores belonged to 0.3.x; nothing builds one any more, so skip section 3 of the MultiCore guide.
 
 ## What is the host's and what is the example's
 
-| The host's contract (never edited here: the foundation's blocks, staged by your `blocks.lock` from the commit of `blocks.pin`) | The example's own (copy, rename, change; `new_core.py` copies it for you) |
+| The host's contract (`host/`, `cores/common/`, `vendor/`: copies of the foundation's blocks; edit them only on purpose) | The example's own (copy, rename, change; `trx64mc-cli init` writes a renamed copy) |
 |---|---|
 | the staged `host/`, `cores/common/`, `vendor/gideon/`, `vendor/icepi/`, `tools/` | `layer2_example.v` (except its port list) |
 | the 247 ports of `layer2` (`contract/layer2_ports.txt`, a line of every lock) | `rtl/example_regs.v`: the register block |
@@ -26,7 +26,7 @@ starts it; the way back to the menu is a reconfiguration from flash (below). The
 
 The picture path and the registers belong to your core; the example shows one way. Every file of `cores/example/` starts with the line that says it is the example's own; the RTL files, `layer2_example.v`, `app/desc.toml` and
 `app/lib/example.cc` then list their fixed assumptions (sizes, stride, formats): read them before you reuse the file. The foundation's blocks hold the host
-only. (Until v0.1.2 the example's modules were `blocks/ddt/`: [updates.md](updates.md).)
+only.
 
 **The halt rule.** The app's stop (Freeze) reaches the core as `c64_halt_req = machine_ctl[3] | (app_stop & app_pause)`
 (the staged `host/top.v:1293`; `app_stop` is `app_s2[1] & !dbg_own`, top.v:1292). `app_pause` is a gate, not a request: `app_pause = gate_frz &&
@@ -69,7 +69,7 @@ library's `start` hook is the place for both calls when the machine has one syst
 ## The frame buffer the host reads
 
 What the host does with the picture of a core that is not on the VIC scaler. Every fact is MultiCore's code (paths in MultiCore's tree,
-read at the foundation commit of `blocks.pin`, which holds the files of the lock).
+in `host/` and `cores/common/`).
 
 - **Row stride = `[video] w` x bytes per pixel.** The app writes it to the layer: `px_->w32(PX_STRIDE, d_.stride_bytes())`
   (`coreapp/src/video.cc:23`), `stride_bytes() = w * pixel_bytes()` (`coreapp/src/desc.h:229`), `pixel_bytes() = bpp == 4 ? 4 : 2`
@@ -108,19 +108,19 @@ choice of mode and scaling is the base's.
 ```
 cores/<id>/
   core.toml           id, name, short, version, experimental, features, defs, rtl, icon   (layout.md)
-  blocks.lock         the foundation files the build stages: stage path, foundation file, sha256   (layout.md, Blocks)
+  stage.toml          the host files the build stages: stage path = file of this repository   (layout.md)
   layer2_<id>.v       the module with exactly the 247 ports of the contract (contract/layer2_ports.txt)
   rtl/                your machine: your copies of the example's register block, frame writer, raster, picture, clock load and JTAG read (<id>_*.v)
   sim/l2/             the layer2 bench: layer2_<id>.v against the host's side of its ports (l2.sh, tb_l2.cpp)
-  override/<folder>/  a changed copy of one staged foundation file (layout.md, Overrides)
+  host/               this core's own versions of host files, if it needs any   (layout.md)
   app/                sdk.toml (TOML B), gateware.toml (TOML A), desc.toml (the menu record), lib/ (your code), tests/ (its host test), ue2emu.toml
   app/tests/units.sh  optional: the core's units for the foundation's harness instead of plain test_*.cc (tools/harness.py, below)
   logo/               icon.rgb565
 ```
 
-`tools/build_core.sh <id>` stages the files of `cores/<id>/blocks.lock` (from the foundation commit of `blocks.pin`) and `cores/<id>/` in MultiCore's shape (the host files as `host/`, your files beside them) and
+`tools/build_core.sh <id>` stages the files `cores/<id>/stage.toml` names and `cores/<id>/` in MultiCore's shape (the host files as `host/`, your files beside them) and
 runs Vivado; the host's top instantiates your module, renamed to `layer2`. There is no `core_sources.tcl`, no `mono/` folder and no
-copy of the host under your core: the host files come from the foundation by your lock, and a change of a file the lock names (a moved pin: `tools/blocks_pin.py move`) moves your key. `tools/new_core.py` makes this tree from `cores/example/` ([fork.md](fork.md)).
+copy of the host under your core: the cores of a repository share `host/`, and a change of a file `stage.toml` names moves the key. `trx64mc-cli init` writes this tree.
 
 **App tests.** `ci/lint.sh core:<id>` builds the app's library with the board's C++ flags (from the pinned SDK) and runs its host tests. A plain
 core keeps them as `app/tests/test_*.cc`: each is built alone with `app/lib/`. A core with more (a register model, goldens, a render build, the
@@ -135,7 +135,7 @@ persistence controls are left out (`TEST_TIER=fast`); main and tags run them.
 1. **The machine** (`layer2_<id>.v`, `rtl/`). Keep the contract's ports; `python3 tools/layer2_ports.py check <id>` checks them. What the
    host brings to a core (HDMI and the frame buffer, the overlay, audio, input, storage, DDR2, network, LEDs, flash protection) is section
    4 of [the MultiCore guide](multicore/core-guide.md). What can be copied (register block, frame writer, raster, clock load) is the
-   example's own RTL, `cores/example/rtl/`: `tools/new_core.py` gives your core its own renamed copies, which are yours to change. They are
+   example's own RTL, `cores/example/rtl/`: `trx64mc-cli init` gives your core its own renamed copies, which are yours to change. They are
    not host files and not part of the contract; the contract is the next section's list.
 2. **The app** (`app/`): the menu, settings, files and operations of your core, linked from the pinned SDK. The two guides are
    [multicore/core-app-guide.md](multicore/core-app-guide.md) and [multicore/sdk-guide.md](multicore/sdk-guide.md); the exact calls an
@@ -156,10 +156,10 @@ ICAP registers alone. The core must survive an IPROG at any moment. MultiCore's 
 
 ## Checklist for a new core
 
-1. `python3 tools/new_core.py <id> --name "..."` ([fork.md](fork.md)); a second core: run it again.
+1. `trx64mc-cli init` ([the CLI](https://github.com/trx64-mc/sdk-foundation#start-a-core-with-trx64mc-cli)).
 2. Machine in `rtl/` and `layer2_<id>.v`; `layer2_ports.py check <id>` green; the layer2 bench `cores/<id>/sim/l2/l2.sh` green with its
    three controls failing (it needs `verilator`; adapt its checks when your picture is not the example's colour bars).
-3. `core.toml`: the build switches (the foundation files you read are the lines of `blocks.lock`); `app/`: your registers (`gateware.toml`), menu (`desc.toml`), code (`lib/`) and its host test
+3. `core.toml`: the build switches (the host files you read are the rows of `stage.toml`); `app/`: your registers (`gateware.toml`), menu (`desc.toml`), code (`lib/`) and its host test
    (`tests/`); `logo/`: your icon (lint warns while it is the example's, and while the core is the example unchanged: core.toml `template`).
 4. `ci/lint.sh core:<id>` and `ci/lint.sh tree` green (they run on a Mac too: [build-local.md](build-local.md)).
 5. The bitstream: `tools/build_local.sh <id> --publish`, or a Vivado of the pipeline ([pipeline.md](pipeline.md)).
