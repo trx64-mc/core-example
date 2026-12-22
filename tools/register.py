@@ -10,7 +10,8 @@ from, on your machine, in your own fork (or copy) of the example; it needs the G
 The registry knows one signing key per account. Every repository of the account signs with the same one.
 
 1. checks that `gh` is logged in and that this repository is not the example itself;
-2. takes the key of --key, else the stored one (~/.ssh/trx64_registry), else makes an ed25519 key and offers to store it there. When your account is
+2. takes the key of --key, else the stored one (~/.config/trx64mc/registry_ed25519,
+   the file `trx64mc-cli register` uses too), else makes an ed25519 key and offers to store it there. When your account is
    registered with another key it stops: a new key would shut out your other repositories (--new-key does it on purpose);
 3. opens GitHub's page for a new classic token with the scopes public_repo and workflow filled in, and reads the token you paste (not shown, not stored
    anywhere but in the secret);
@@ -75,7 +76,10 @@ def set_registry_keys(text, maintainer):
     return "".join(lines)
 
 
-KEY_FILE = os.path.join("~", ".ssh", "trx64_registry")
+def key_file():
+    """Where trx64mc-cli keeps the account's signing key (its `register` and `publish`): both use the same file."""
+    return os.environ.get("TRX64MC_REGISTRY_KEY") or os.path.join(
+        os.environ.get("XDG_CONFIG_HOME") or os.path.join(os.path.expanduser("~"), ".config"), "trx64mc", "registry_ed25519")
 
 
 def public_key(path, comment):
@@ -168,7 +172,7 @@ def main(argv):
     print("register: %s registers at the registry from the repository %s (one key for every repository of this account)" % (login, repo))
     reg = trx64cfg.load(strict=True)[0]["registry"]["repository"]
     registered = registered_key(gh(["api", "-H", "Accept: application/vnd.github.raw", "repos/%s/contents/maintainers.toml" % reg]).stdout, login)
-    stored = os.path.expanduser(KEY_FILE)
+    stored = key_file()
     comment = "trx64-registry-" + login
     with tempfile.TemporaryDirectory() as td:
         k = os.path.expanduser(a.key) if a.key else stored

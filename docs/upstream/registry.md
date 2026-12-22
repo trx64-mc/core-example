@@ -13,7 +13,7 @@ In your repository, on your machine, with the GitHub CLI `gh` logged in:
 python3 tools/register.py
 ```
 
-It makes an ed25519 signing key and offers to store it on your computer (`~/.ssh/trx64_registry`): say yes, your next repository needs it. It opens GitHub's page for a new classic token with the scopes filled in (you make the token and paste it; it
+It makes an ed25519 signing key and offers to store it on your computer (`~/.config/trx64mc/registry_ed25519`): say yes, your next repository needs it. It opens GitHub's page for a new classic token with the scopes filled in (you make the token and paste it; it
 is not shown), sets the secrets `REGISTRY_TOKEN` and `REGISTRY_SSH_KEY` and the variable `REGISTRY_SSH_PUB` in your repository, sets
 `[registry] publish = true` and `maintainer = <your login>` in `trx64.toml`, with the registry's current name `trx64-mc/registry` (commit that), starts the workflow
 `.github/workflows/registry-register.yml`. It refuses to run in the example itself.
@@ -31,7 +31,7 @@ at the end of `core-ids.toml` yourself (a pull request that the registry merges 
 
 The registry knows one signing key per account, and every repository you publish from signs with it. Run `python3 tools/register.py` in each of
 them: it takes the stored key, sets the secrets and `trx64.toml`, and sees that the registry knows the key already, so there is no second
-registration. With the key in another place: `--key FILE`. The script never replaces a registered key by itself: when the key is missing on
+registration. With the key in another place: `--key FILE`. `trx64mc-cli register` and `publish` use the same file: a key made by one is taken by the other. The script never replaces a registered key by itself: when the key is missing on
 this computer, it stops and says so.
 
 ## Every build of `main` is checked first
@@ -101,7 +101,7 @@ come from you.
 
 **A new token:** run `python3 tools/register.py` again. It takes the stored key and asks for a token; nothing waits for the registry's team.
 
-**A lost or leaked key:** `python3 tools/register.py --new-key` (move an old `~/.ssh/trx64_registry` away first). It makes a new key, replaces the
+**A lost or leaked key:** `python3 tools/register.py --new-key` (move an old `~/.config/trx64mc/registry_ed25519` away first). It makes a new key, replaces the
 secrets and the variable and starts the registration workflow (once `trx64.toml` is pushed), which opens a pull request that replaces the key in
 your table. Until the team merges it, way 2 is off and your entries wait for the team (way 1). After the merge run the script in each of your
 other repositories; until then their entries wait for the team too. Tell the team if a leak matters before the merge. Taking your table out of `maintainers.toml` ends way 2.

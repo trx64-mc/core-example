@@ -182,6 +182,9 @@ check("--key FILE" in (register.conflict(KEY, None, False, "f") or "") and "no k
 check("another one" in (register.conflict(KEY, KEY2, False, "f") or ""), "R12 another key: stops")
 check("is merged" in register.conflict(KEY, KEY2, False, "f"), "R12 another key: a replacement may still wait for its merge")
 check(register.conflict(KEY, None, True, "f") is None, "R12 --new-key goes on")
+os.environ.pop("TRX64MC_REGISTRY_KEY", None)
+os.environ["XDG_CONFIG_HOME"] = "/x"
+check(register.key_file() == "/x/trx64mc/registry_ed25519", "R12 the key file is trx64mc-cli's")
 # R13
 if shutil.which("ssh-keygen") is None:
     print("SKIP R13: no ssh-keygen here (the script itself asks for it)")
