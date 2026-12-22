@@ -33,7 +33,7 @@ One run per ref at a time; a newer push waits for the older run.
 | summary | GitHub | the table of results |
 
 `pipeline.yml` adds the keeper of the rented server, the pre-release ([releases.md](releases.md)), the registry's `.cor` check of a
-branch build and the registry call of a tag ([registry.md](registry.md); the registration is its own workflow, `registry-register.yml`)
+branch build and the registry call of a tag ([registry.md](registry.md))
 and the result.
 
 ## Bitstream keys
@@ -122,8 +122,7 @@ pinned by its commit.
 |---|---|---|
 | `BUILDS_TOKEN` | secret | `[releases] repository` names another repository |
 | `HCLOUD_TOKEN`, `EPH_APP_KEY`, `EPH_APP_ID` (variable) | secret, variable | Vivado host `ephemeral` |
-| `REGISTRY_TOKEN` (a classic token, scopes `public_repo` and `workflow`), `REGISTRY_SSH_KEY` | secret | the registry call and the registration; set by `tools/register.py` |
-| `REGISTRY_SSH_PUB` | variable | the registration workflow; set by `tools/register.py` |
+| `REGISTRY_TOKEN` (a classic token, scopes `public_repo` and `workflow`), `REGISTRY_SSH_KEY` | secret | the registry call; set by `trx64mc-cli setup-publish` |
 
 The job token (`contents: write`) makes the releases of this repository.
 

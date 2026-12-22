@@ -44,3 +44,18 @@ It keeps working as it is: its build fetches the foundation commit it is pinned 
 3. Take `tools/build_core.sh`, `tools/build_core.tcl`, `tools/stage_core.py`, `tools/layer2_ports.py`, `tools/trx64cfg.py`, `ci/keys.py`, `ci/bits.py` and `ci/lint.sh` from here; delete `tools/blocks_pin.py`, `tools/check_no_copies.py`,
    `tools/check_ownership.py`, `tools/new_core.py`, `tools/sync_from_multicore.py`, `ci/upstream.toml` and their tests.
 4. `tools/build_core.sh <id> --stage-only` before and after must give the same files. `git revert` of the adoption brings the old form back.
+
+## The registration script is gone (2026-12-22)
+
+`trx64mc-cli setup-publish` does what `tools/register.py` did, and more (it keeps the key, registers the account once, sets both secrets and `trx64.toml`). This repository no longer has
+`tools/register.py`, `tools/registry_register.py`, `.github/workflows/registry-register.yml`, `tests/tools/test_registry_register.py`, its step in `ci/lint.sh`, and `registry_current` and its two note texts in
+`tools/trx64cfg.py`.
+
+A fork that still has these files keeps working: the script and its workflow use only your own secrets. When you take newer files from here, delete those four files, the step "the registration at the registry
+(fake GitHub)" in your `ci/lint.sh`, and `registry_current` with `STALE_REGISTRY_NOTE` and `REGISTRY_NOTE_OFF` in your `tools/trx64cfg.py` (nothing else calls them). Then, in each repository you publish from:
+
+```
+trx64mc-cli setup-publish
+```
+
+A repository that is set up already finds both secrets and `trx64.toml` in order and says so. The variable `REGISTRY_SSH_PUB` is not read by anything any more: `gh variable delete REGISTRY_SSH_PUB --repo OWNER/NAME`.

@@ -11,7 +11,7 @@ GitHub Actions. The local build ([build-local.md](build-local.md)) works anywher
 Copy into your repository, and keep them as your own from then on:
 
 `.github/workflows/`, `ci/`, `runners/`, `vivado/`, `tests/coreapp/`, `tests/tools/`, `contract/`, and from `tools/`: `build_core.sh`, `build_core.tcl`, `build_local.sh`, `pack_core.sh`,
-`stage_core.py`, `trx64cfg.py`, `sdk_pin.py`, `layer2_ports.py`, `harness.py`, `ue2emu_core.py`, `register.py`, `registry_register.py`.
+`stage_core.py`, `trx64cfg.py`, `sdk_pin.py`, `layer2_ports.py`, `harness.py`, `ue2emu_core.py`.
 
 A project of `trx64mc-cli init` has a `stage.toml` for each core already, which these scripts read. Name your cores in `trx64.toml` `[fork] cores`; the sections of that file
 are in [layout.md](layout.md#trx64toml).
@@ -42,5 +42,5 @@ Then run the pipeline again. It fetches the entry by its key and packs `mycore.c
 
 ## 4. Publish to the registry
 
-Run `python3 tools/register.py` once. After the registry's team merged your registration, every tag `v<x.y.z>` publishes your core's entry by itself; other pushes publish
+Run `trx64mc-cli setup-publish` in the repository ([registry.md](registry.md)). After the registry's team merged your registration, every tag `v<x.y.z>` publishes your core's entry by itself; other pushes publish
 pre-releases, which the registry does not take. Details: [registry.md](registry.md).
