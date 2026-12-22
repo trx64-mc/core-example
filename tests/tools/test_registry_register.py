@@ -21,6 +21,7 @@
 """
 import base64
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -182,25 +183,28 @@ check("another one" in (register.conflict(KEY, KEY2, False, "f") or ""), "R12 an
 check("is merged" in register.conflict(KEY, KEY2, False, "f"), "R12 another key: a replacement may still wait for its merge")
 check(register.conflict(KEY, None, True, "f") is None, "R12 --new-key goes on")
 # R13
-with tempfile.TemporaryDirectory() as td:
-    src, dest = os.path.join(td, "key"), os.path.join(td, "ssh", "trx64_registry")
-    subprocess.run(["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-C", "c", "-f", src], check=True)
-    pub = open(src + ".pub").read().strip()
-    check(not register.store_key(src, pub, dest, ask=lambda q: "n") and not os.path.exists(dest), "R13 n: not stored")
-    check(register.store_key(src, pub, dest, ask=lambda q: "") and open(dest).read() == open(src).read() and os.stat(dest).st_mode & 0o777 == 0o600
-          and open(dest + ".pub").read().strip() == pub, "R13 RETURN: stored, 0600, with its .pub")
-    check(register.same_key(register.public_key(dest, "x"), pub) and register.public_key(dest, "x").endswith(" x"), "R13 read back the same")
-    try:
-        register.store_key(src, pub, dest, ask=lambda q: "y")
-        check(False, "R13 an existing file stays")
-    except FileExistsError:
-        check(True, "R13 an existing file stays")
-    locked = os.path.join(td, "locked")
-    subprocess.run(["ssh-keygen", "-q", "-t", "ed25519", "-N", "secret", "-C", "c", "-f", locked], check=True)
-    try:
-        register.public_key(locked, "x")
-        check(False, "R13 a key with a passphrase is refused")
-    except SystemExit:
-        check(True, "R13 a key with a passphrase is refused")
+if shutil.which("ssh-keygen") is None:
+    print("SKIP R13: no ssh-keygen here (the script itself asks for it)")
+else:
+    with tempfile.TemporaryDirectory() as td:
+        src, dest = os.path.join(td, "key"), os.path.join(td, "ssh", "trx64_registry")
+        subprocess.run(["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-C", "c", "-f", src], check=True)
+        pub = open(src + ".pub").read().strip()
+        check(not register.store_key(src, pub, dest, ask=lambda q: "n") and not os.path.exists(dest), "R13 n: not stored")
+        check(register.store_key(src, pub, dest, ask=lambda q: "") and open(dest).read() == open(src).read() and os.stat(dest).st_mode & 0o777 == 0o600
+              and open(dest + ".pub").read().strip() == pub, "R13 RETURN: stored, 0600, with its .pub")
+        check(register.same_key(register.public_key(dest, "x"), pub) and register.public_key(dest, "x").endswith(" x"), "R13 read back the same")
+        try:
+            register.store_key(src, pub, dest, ask=lambda q: "y")
+            check(False, "R13 an existing file stays")
+        except FileExistsError:
+            check(True, "R13 an existing file stays")
+        locked = os.path.join(td, "locked")
+        subprocess.run(["ssh-keygen", "-q", "-t", "ed25519", "-N", "secret", "-C", "c", "-f", locked], check=True)
+        try:
+            register.public_key(locked, "x")
+            check(False, "R13 a key with a passphrase is refused")
+        except SystemExit:
+            check(True, "R13 a key with a passphrase is refused")
 
 sys.exit(1 if fails else 0)
