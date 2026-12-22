@@ -16,10 +16,10 @@ builds the bitstream, the app and `build/example/example.cor`, and prints WNS, t
 ## In the pipeline
 
 Every push runs lint, the app, the `.cor` and the emulator round ([docs/upstream/pipeline.md](docs/upstream/pipeline.md)). This
-repository's Vivado host is `none` (`trx64.toml`): its bitstream entries are built and published by hand with `tools/build_local.sh
---publish`.
+repository builds its bitstreams on a rented server (`trx64.toml` `[vivado] host = "ephemeral"`,
+[docs/upstream/runner-ephemeral.md](docs/upstream/runner-ephemeral.md)).
 
 ## Without Vivado
 
 `tools/pack_core.sh example --app-only` links the app. `ci/lint.sh core:example` checks the ports, the stage and the app against the
-pinned SDK. `ci/lint.sh tree` checks the configuration, the path ownership, the workflows and the scripts.
+pinned SDK. `ci/lint.sh tree` checks the configuration, the source history, the workflows and the scripts.

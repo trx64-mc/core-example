@@ -34,8 +34,8 @@ the calls an app can make in the SDK's `api.md` ([core-guide.md](core-guide.md))
 ## Host contract or example
 
 Everything in this folder is the example's own, not the host's: the register block, the frame writer, the raster and the picture are one way to
-do it, written for a 352 x 200 RGB565 picture, and a core of your own copies and changes them (`tools/new_core.py` gives it renamed copies).
-The host's side is the foundation's blocks (`blocks.pin`, `cores/example/blocks.lock`: [layout.md](layout.md), "Blocks") and the contract of [core-guide.md](core-guide.md) (the ports, the register window, the halt rule, "The frame
+do it, written for a 352 x 200 RGB565 picture, and a core of your own copies and changes them (`trx64mc-cli init` writes renamed copies).
+The host's side is `host/`, `cores/common/` and `vendor/` ([layout.md](layout.md)) and the contract of [core-guide.md](core-guide.md) (the ports, the register window, the halt rule, "The frame
 buffer the host reads"). Every file here starts with the line that says so; the RTL files, `layer2_example.v`, `app/desc.toml` and `app/lib/example.cc` state the example's
 fixed assumptions again in their first lines:
 
@@ -95,7 +95,7 @@ instantiates a module of a block or another file names it in `L2_EXTRA_SRC` (`L2
 width, the buffers and the controls come from your `app/desc.toml` and `app/gateware.toml`, and the bench fails when the register block's reset
 values for `FB_BASE` and `FB_STRIDE` are not the descriptor's. `ci/lint.sh core:<id>` runs the bench where `verilator` is installed. The pipeline's
 build image has no verilator, so on GitHub that step is skipped with a message ("no verilator here"): run `cores/<id>/sim/l2/l2.sh` locally before a
-Vivado run. `tools/new_core.py` copies the folder to `cores/<id>/sim/l2/`; adapt the checks that
+Vivado run. `trx64mc-cli init` leaves the bench out; copy the folder to `cores/<id>/sim/l2/` if you want it and adapt the checks that
 name the example's picture when yours differs.
 
 ## How the picture reaches the screens
@@ -129,18 +129,14 @@ writes no code for it.
 
 ## Make it yours
 
-`tools/new_core.py <id>` copies it ([fork.md](fork.md)). Then change:
+`trx64mc-cli init` (profile Standard) starts a new project with a renamed copy of it. Then change:
 
-1. `rtl/` and `layer2_<id>.v`: your machine (the copies `new_core.py` made: `rtl/<id>_*.v`). Keep the ports; `python3 tools/layer2_ports.py check <id>` checks them.
+1. `rtl/` and `layer2_<id>.v`: your machine (`rtl/<id>_*.v`). Keep the ports; `python3 tools/layer2_ports.py check <id>` checks them.
    Change the picture's size in every place of the table above; `sim/l2/l2.sh` reads `[video]` of your `app/desc.toml`.
 2. `rtl` in `core.toml` (every file of `rtl/` your gateware reads).
 3. `app/gateware.toml`: your register blocks. `app/desc.toml`: your menu. `app/lib/`: your code.
-4. `logo/`: your icon. `ci/lint.sh core:<id>` warns while it is the example's.
+4. `logo/`: your icon.
 
-`new_core.py` writes core.toml `template`, the hash of the new folder: while the folder is the example's content under a new name, `ci/lint.sh
-core:<id>` warns and the pipeline's releases of the core start with "Unchanged example" and carry `"template": true` in `manifest.json`. The
-first change of the core ends it.
-
-The whole tree and the checklist of a core in a fork: [core-guide.md](core-guide.md). What the base offers an app (settings, persistence, network, files, REST): MultiCore's core app guide and SDK guide
+The whole tree and the checklist of a core: [core-guide.md](core-guide.md). What the base offers an app (settings, persistence, network, files, REST): MultiCore's core app guide and SDK guide
 ([multicore/core-app-guide.md](multicore/core-app-guide.md), [multicore/sdk-guide.md](multicore/sdk-guide.md)). The skill
 `.claude/skills/multicore-core/` walks through the same with Claude Code.
