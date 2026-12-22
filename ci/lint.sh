@@ -56,8 +56,6 @@ PY
     python3 -I tests/tools/test_sdk_built.py || bad "tests/tools/test_sdk_built.py"
     step "ci/release.py finds the deliver folders of one core and of several"
     python3 -I tests/tools/test_release_dirs.py || bad "tests/tools/test_release_dirs.py"
-    step "the registration at the registry (fake GitHub)"
-    python3 -I tests/tools/test_registry_register.py || bad "tests/tools/test_registry_register.py"
     if command -v verilator > /dev/null && command -v iverilog > /dev/null; then
       step "the PLLE2_BASE model of unisim.v"
       bash tests/sim/pll_model.sh || bad "tests/sim/pll_model.sh"

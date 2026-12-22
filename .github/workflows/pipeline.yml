@@ -128,7 +128,7 @@ jobs:
 
   # T239.4.5 D13: the registry's reusable workflow turns the pre-release's .cor into registry entries and pull requests; the code lives in the
   # registry, this repository only calls it (docs/upstream/registry.md). It runs for a tag v<x.y.z> when trx64.toml [registry] publish = true
-  # (set by tools/register.py). The first job reads trx64.toml, the second calls the workflow.
+  # (set by `trx64mc-cli setup-publish`). The first job reads trx64.toml, the second calls the workflow.
   registry_config:
     name: Registry settings (trx64.toml)
     if: ${{ github.ref_type == 'tag' }}
