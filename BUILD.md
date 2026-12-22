@@ -13,11 +13,6 @@ builds the bitstream, the app and `build/megadrive/megadrive.cor`, and prints WN
 `--publish` (with `GITHUB_TOKEN`) also publishes the bitstream under its key, so the pipeline finds it. Details:
 [docs/upstream/build-local.md](docs/upstream/build-local.md).
 
-If Vivado hangs after synth with three `[vivado] <defunct>` children (host PID 1 is `timeout` and never reaps them; the
-watchdog's `kill(pid, 0)` keeps succeeding), kill that container and rebuild with `docker run --init` around the same
-`nice -n 15 timeout 4h tools/build_core.sh megadrive` line that `tools/build_local.sh` uses. `--init` (tini) reaps the
-zombies so place/route can continue. Do not patch `tools/build_local.sh` in this fork: it is upstream's.
-
 On macOS (arm64) without docker run only the lint (`ci/lint.sh tree`, `ci/lint.sh core:megadrive`) and `tools/sdk_pin.py --fetch`; the app link
 needs a RISC-V GCC with newlib or docker, Vivado needs Linux x86-64 ([docs/upstream/build-local.md](docs/upstream/build-local.md#what-runs-on-which-machine)).
 

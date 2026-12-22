@@ -1,11 +1,11 @@
 ---
 name: multicore-core
-description: Build or improve a core for TRX64U MultiCore (C64 Ultimate / Ultimate 64 Elite II, XC7A50T) in a fork of TRX64U-MC-CoreExample - the large core (host top + layer2 module, one bitstream), core.toml and the blocks, overrides of host files, the 247-port contract, the app on the pinned SDK (TOML A gateware.toml, TOML B sdk.toml, desc.toml menu record, the core's library), the bitstream key and the Vivado hosts (none, local runner, rented server), the pre-release and the registry entry, taking upstream's release tags. Use before changing anything under cores/, trx64.toml, an override, or when a pipeline run of a fork is red.
+description: Build or improve a core for TRX64U MultiCore (C64 Ultimate / Ultimate 64 Elite II, XC7A50T) in a fork of core-example - the large core (host top + layer2 module, one bitstream), core.toml and the blocks, overrides of host files, the 247-port contract, the app on the pinned SDK (TOML A gateware.toml, TOML B sdk.toml, desc.toml menu record, the core's library), the bitstream key and the Vivado hosts (none, local runner, rented server), the pre-release and the registry entry, taking upstream's release tags. Use before changing anything under cores/, trx64.toml, an override, or when a pipeline run of a fork is red.
 ---
 
 # Building a core with the MultiCore framework
 
-This skill is the method for a core repository that is a fork of `Jondalar/TRX64U-MC-CoreExample` (T279 skill 3, T279.1 D12). For RTL,
+This skill is the method for a core repository that is a fork of `trx64-mc/core-example` (T279 skill 3, T279.1 D12). For RTL,
 timing and Vivado practice on the XC7A50T load the other skill, `.claude/skills/c64u-gateware/`. Its paths are MultiCore's tree: there
 `host/` is here `blocks/host/`, `cores/common/` is `blocks/common/`.
 
@@ -20,7 +20,9 @@ The code is the evidence: the scripts, the reports of Vivado, the run's log. Rea
 - `layer2_<id>` has exactly the 247 ports of `blocks/contract/layer2_ports.txt`. `tools/build_core.sh` renames it to `layer2`.
   `python3 tools/layer2_ports.py check <id>` is the check; `decl` prints the declarations.
 - A core is `cores/<id>/`: `core.toml`, `layer2_<id>.v`, `rtl/`, `app/`, `logo/`, optional `override/` and `build.tcl`.
-- The `.cor` = bitstream + app + menu record (record 6) + icon, packed by the SDK's `cor_pack.py pack-large`, checked by `cor_pack.py check`.
+- The `.cor` = bitstream + app + menu record (record 6) + icon, packed by the SDK's `cor_pack.py pack-large`, checked by `cor_pack.py check`;
+  record 8, the files the core writes into its folder, from `core.toml` `install_dir` (a committed folder) or `install_stage` (a script that
+  writes `build/<id>/files`), one of the two (`docs/upstream/layout.md`). Neither moves the bitstream key.
 
 ## 2. Ownership: never edit upstream's paths in a fork
 
@@ -63,7 +65,7 @@ outside `upstream/`. A fork that edits an upstream path gets a conflict at the n
 
 - `ci/dispatch.py` makes the plan from `trx64.toml` and `cores/*/core.toml`; `ci/lane.sh <id> <step>` runs a step; `ci/lint.sh tree|core:<id>`.
 - The bitstream key (`ci/keys.py <id>`): the normalised content (comments and documentation out) of the core's blocks, the core without
-  `app/`, `sim/`, `logo/`, `core.toml`, the build scripts, plus the part, the image and `core.toml`'s build values. Same content = same
+  `app/`, `sim/`, `logo/`, `core.toml`, the install folder or script, the build scripts, plus the part, the image and `core.toml`'s build values (a build key added after v0.1.6 only when the core sets it). Same content = same
   key in every fork; `ci/bits.py` fetches `<prefix>bit-<id>-<key>` from the fork's releases, then upstream's.
 - `[vivado] host`: `none` (default: a missing key is red, the message says `tools/build_local.sh <id> --publish`), `local`
   (`runners/local/install.sh`, one label, no default labels, a hook that refuses all but push/dispatch of `pipeline.yml`), `ephemeral`
@@ -77,9 +79,9 @@ outside `upstream/`. A fork that edits an upstream path gets a conflict at the n
 ## 6. Delivery
 
 - A push to `[releases] publish_refs` (or a tag `v<x.y.z>`) publishes `<prefix><id>-<sha8>` (or `-v<x.y.z>`): `<id>.cor`,
-  `manifest.json`, `registry-entry.json`, `SHA256SUMS`. Draft, upload, verify, publish: never a half release. Older pre-releases are
+  `manifest.json`, `SHA256SUMS`. Draft, upload, verify, publish: never a half release. Older pre-releases are
   cleaned (`keep_prereleases`).
-- The registry step (`tools/registry_publish.py`, T239.4.5) is off (`[registry] publish = false`) until the registry exists.
+- The registry step (T239.4.5) calls the registry's `publish-entry.yml` on a tag `v<x.y.z>`; it is on after `python3 tools/register.py` (`[registry] publish = true`), see `docs/upstream/registry.md`.
 
 ## 7. Upstream's updates
 
