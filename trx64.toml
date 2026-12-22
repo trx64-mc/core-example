@@ -29,8 +29,8 @@ approvers = []
 release = ""
 
 [registry]
-# T239.4.5: the release workflow writes the core's registry entry and opens the pull request. Off until the registry repository exists.
-publish = false
-repository = "Jondalar/TRX64U-MC-CoreRegistry"
-maintainer = ""
+# T239.4.5: the release workflow writes the core's registry entry and opens the pull request.
+publish = true
+repository = "trx64-mc/registry"
+maintainer = "zdooder"
 state = "experimental"
