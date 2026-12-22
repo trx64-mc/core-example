@@ -5,7 +5,7 @@ with one TOML entry per core. The host menu reads its index and loads a core fro
 The registry holds no `.cor`: your core stays a release asset of your own repository (or of any other GitHub release; where the file lies
 does not matter, the SHA-256 is what the board trusts).
 
-## Register once
+## Register your account
 
 In your repository, on your machine, with the GitHub CLI `gh` logged in:
 
@@ -13,10 +13,10 @@ In your repository, on your machine, with the GitHub CLI `gh` logged in:
 python3 tools/register.py
 ```
 
-It makes an ed25519 signing key, opens GitHub's page for a new classic token with the scopes filled in (you make the token and paste it; it
+It makes an ed25519 signing key and offers to store it on your computer (`~/.ssh/trx64_registry`): say yes, your next repository needs it. It opens GitHub's page for a new classic token with the scopes filled in (you make the token and paste it; it
 is not shown), sets the secrets `REGISTRY_TOKEN` and `REGISTRY_SSH_KEY` and the variable `REGISTRY_SSH_PUB` in your repository, sets
 `[registry] publish = true` and `maintainer = <your login>` in `trx64.toml`, with the registry's current name `trx64-mc/registry` (commit that), starts the workflow
-`.github/workflows/registry-register.yml` and deletes the private key from your machine. It refuses to run in the example itself.
+`.github/workflows/registry-register.yml`. It refuses to run in the example itself.
 
 The workflow reads the pushed `trx64.toml`, so commit and push the change first: the script stops and says so when the file on GitHub differs, and you start the workflow yourself with `gh workflow run registry-register.yml`.
 
@@ -26,6 +26,13 @@ registry's team reviews and merges it. A re-run reuses the open pull request. Yo
 registered. Your first signed entry takes an id that is free (no entry yet, and not in the registry's `core-ids.toml`, which names the
 person of an id); from then on the entry's `maintainer` field holds it. Once registered, you may also append lines `<id> = "<your login>"`
 at the end of `core-ids.toml` yourself (a pull request that the registry merges by itself) to hold an id before its first release.
+
+## A second repository
+
+The registry knows one signing key per account, and every repository you publish from signs with it. Run `python3 tools/register.py` in each of
+them: it takes the stored key, sets the secrets and `trx64.toml`, and sees that the registry knows the key already, so there is no second
+registration. With the key in another place: `--key FILE`. The script never replaces a registered key by itself: when the key is missing on
+this computer, it stops and says so.
 
 ## Every build of `main` is checked first
 
@@ -92,12 +99,12 @@ come from you.
 
 ## Renew a key or a token
 
-Run `python3 tools/register.py` again. It always makes a new key and asks for a new token, replaces the secrets and the variable, and
-starts the registration workflow (once `trx64.toml` is pushed). From that moment your repository signs with the new key, but the registry
-still holds the old one: the workflow opens a pull request that replaces the key in your table, and until the team merges it, way 2 is off
-and your entries wait for the team (way 1). A renewed token alone needs no merge, but the script makes a new key too; when the workflow
-finds your table with the same key, it opens nothing. A lost or leaked key: run the script, and tell the team if the leak matters
-before the merge. Taking your table out of `maintainers.toml` ends way 2.
+**A new token:** run `python3 tools/register.py` again. It takes the stored key and asks for a token; nothing waits for the registry's team.
+
+**A lost or leaked key:** `python3 tools/register.py --new-key` (move an old `~/.ssh/trx64_registry` away first). It makes a new key, replaces the
+secrets and the variable and starts the registration workflow (once `trx64.toml` is pushed), which opens a pull request that replaces the key in
+your table. Until the team merges it, way 2 is off and your entries wait for the team (way 1). After the merge run the script in each of your
+other repositories; until then their entries wait for the team too. Tell the team if a leak matters before the merge. Taking your table out of `maintainers.toml` ends way 2.
 
 ## Settings
 

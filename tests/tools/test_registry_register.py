@@ -16,10 +16,14 @@
   R10 the registry's old name in a seed trx64.toml reads as trx64-mc/registry
   R11 the text register.py and new_core.py write: the old name becomes trx64-mc/registry, the seed's stale note says what turns publish on
       (gone once it is on), the rest stays
+  R12 one key per account: the registered key goes on in another repository, another key or none stops the run, --new-key goes on
+  R13 the new key is offered for storing: 0600 with its .pub, nothing on "n", an existing file is never written over; a key is read back the same
 """
 import base64
 import os
+import subprocess
 import sys
+import tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
@@ -168,4 +172,35 @@ check(trx64cfg.registry_current(off) == off and trx64cfg.registry_current(on) ==
 check(trx64cfg.registry_current(register.set_registry_keys(off, "bob")) == on, "R11 register after new_core gives the same text")
 check(trx64cfg.registry_current('[registry]\nrepository = "someone/else"\n') == '[registry]\nrepository = "someone/else"\n', "R11 another registry stays")
 print("%d failed" % fails if fails else "all passed")
+# R12
+check(register.registered_key(rr.add_maintainer(HEAD, "Bob", KEY), "bob") == KEY and register.registered_key(HEAD, "bob") == "", "R12 the registry's key of a login")
+check(register.same_key(KEY, KEY.rsplit(" ", 1)[0] + " other") and not register.same_key(KEY, KEY2) and not register.same_key("", ""), "R12 the comment does not count")
+check(register.conflict("", None, False, "f") is None, "R12 a new account makes a key")
+check(register.conflict(KEY, KEY, False, "f") is None, "R12 the registered key goes on")
+check("--key FILE" in (register.conflict(KEY, None, False, "f") or "") and "no key at f" in register.conflict(KEY, None, False, "f"), "R12 no key here: stops")
+check("another one" in (register.conflict(KEY, KEY2, False, "f") or ""), "R12 another key: stops")
+check("is merged" in register.conflict(KEY, KEY2, False, "f"), "R12 another key: a replacement may still wait for its merge")
+check(register.conflict(KEY, None, True, "f") is None, "R12 --new-key goes on")
+# R13
+with tempfile.TemporaryDirectory() as td:
+    src, dest = os.path.join(td, "key"), os.path.join(td, "ssh", "trx64_registry")
+    subprocess.run(["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-C", "c", "-f", src], check=True)
+    pub = open(src + ".pub").read().strip()
+    check(not register.store_key(src, pub, dest, ask=lambda q: "n") and not os.path.exists(dest), "R13 n: not stored")
+    check(register.store_key(src, pub, dest, ask=lambda q: "") and open(dest).read() == open(src).read() and os.stat(dest).st_mode & 0o777 == 0o600
+          and open(dest + ".pub").read().strip() == pub, "R13 RETURN: stored, 0600, with its .pub")
+    check(register.same_key(register.public_key(dest, "x"), pub) and register.public_key(dest, "x").endswith(" x"), "R13 read back the same")
+    try:
+        register.store_key(src, pub, dest, ask=lambda q: "y")
+        check(False, "R13 an existing file stays")
+    except FileExistsError:
+        check(True, "R13 an existing file stays")
+    locked = os.path.join(td, "locked")
+    subprocess.run(["ssh-keygen", "-q", "-t", "ed25519", "-N", "secret", "-C", "c", "-f", locked], check=True)
+    try:
+        register.public_key(locked, "x")
+        check(False, "R13 a key with a passphrase is refused")
+    except SystemExit:
+        check(True, "R13 a key with a passphrase is refused")
+
 sys.exit(1 if fails else 0)
