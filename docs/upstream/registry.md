@@ -7,7 +7,7 @@ does not matter, the SHA-256 is what the board trusts).
 
 ## Register your account and set up a repository
 
-Install [`trx64mc-cli`](https://github.com/trx64-mc/sdk-foundation#start-a-core-with-trx64mc-cli) (version 0.2.0 or newer), then run this in the folder of each
+Install [`trx64mc-cli`](https://github.com/trx64-mc/sdk-foundation#start-a-core-with-trx64mc-cli) (version 0.2.1 or newer), then run this in the folder of each
 core repository, with the GitHub CLI `gh` logged in (admin rights on the repository) and `ssh-keygen` installed:
 
 ```
