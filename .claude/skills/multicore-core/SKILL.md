@@ -78,7 +78,7 @@ The code is the evidence: the scripts, the reports of Vivado, the run's log. Rea
 - A push to `[releases] publish_refs` (or a tag `v<x.y.z>`) publishes `<prefix><id>-<sha8>` (or `-v<x.y.z>`): `<id>.cor`,
   `manifest.json`, `SHA256SUMS`. Draft, upload, verify, publish: never a half release. Older pre-releases are
   cleaned (`keep_prereleases`).
-- The registry step (T239.4.5) calls the registry's `publish-entry.yml` on a tag `v<x.y.z>`; it is on after `python3 tools/register.py` (`[registry] publish = true`), see `docs/upstream/registry.md`.
+- The registry step (T239.4.5) calls the registry's `publish-entry.yml` on a tag `v<x.y.z>`; it is on after `trx64mc-cli setup-publish` (`[registry] publish = true`), see `docs/upstream/registry.md`.
 
 ## 7. Updates
 
