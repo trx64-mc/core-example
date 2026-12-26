@@ -62,6 +62,10 @@ Cores that use this pipeline: [amiga](https://github.com/trx64-mc/amiga), [c128]
 `.claude/skills/multicore-core/` is the skill for building a core. `.claude/skills/c64u-gateware/` is the C64U gateware skill of TRX64U MultiCore (Artix-7, the board,
 proven RTL and Vivado practice). Copy them into your repository if you want them.
 
+## Issues
+
+Report problems with this example in the [issues of TRX64U MultiCore](https://github.com/Jondalar/TRX64U-MultiCore/issues), not in this repository.
+
 ## Licence
 
 GPL-3.0 ([LICENSE](LICENSE)). Files copied from elsewhere keep their own notices ([LICENSING.md](LICENSING.md), [PROVENANCE.md](PROVENANCE.md)).

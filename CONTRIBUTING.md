@@ -2,7 +2,7 @@
 
 What you learn about the pipeline, the tools, the guides or the example is welcome here by pull request.
 
-- Open an issue first for anything larger than a fix, then a pull request against `main`.
+- Open an issue first for anything larger than a fix, in the [issues of TRX64U MultiCore](https://github.com/Jondalar/TRX64U-MultiCore/issues) and not in this repository, then a pull request against `main`.
 - A fix of a gateware block or of the SDK belongs into [trx64-mc/sdk-foundation](https://github.com/trx64-mc/sdk-foundation), where every core can take it from;
   the files here are copies (`trx64.sources.toml` and `cores/example/trx64.sources.toml` name the originals).
 - A pull request runs on GitHub's runners only: lint, the app, the `.cor` with a published bitstream, the emulator round.
