@@ -312,9 +312,10 @@ jobs:
         run: |
           read -ra ids <<< "$(python3 -I -c 'import json, os; print(" ".join(json.loads(os.environ["MISSING"])))')"
           ci/ephemeral/vivado_build.sh "$RUNNER_TEMP/vivado" "${ids[@]}"
-      # also when one build failed: the bitstreams that are good are published and not built again
+      # also when one build failed, and when the job ran into its timeout (that cancels it, and !cancelled() would skip this step): the 50T bitstream that was
+      # finished before the 100T one ran out of time is published and not built again. always() steps run for a few minutes after a timeout.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9   # v7.0.2
-        if: ${{ !cancelled() }}
+        if: ${{ always() }}
         with:
           name: vivado-ephemeral
           path: ${{ runner.temp }}/vivado
@@ -362,7 +363,7 @@ jobs:
     needs: [dispatch, vivado_local, hz_vivado]
     if: >-
       ${{ !cancelled() && needs.dispatch.result == 'success' && needs.dispatch.outputs.missing != '[]'
-      && (contains(fromJSON('["success", "failure"]'), needs.vivado_local.result) || contains(fromJSON('["success", "failure"]'), needs.hz_vivado.result)) }}
+      && (contains(fromJSON('["success", "failure"]'), needs.vivado_local.result) || contains(fromJSON('["success", "failure", "cancelled"]'), needs.hz_vivado.result)) }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -385,7 +386,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
           BUILDS_TOKEN: ${{ secrets.BUILDS_TOKEN }}
-        run: python3 -I ci/bits.py publish --dir "$RUNNER_TEMP/vivado" --sha "$GITHUB_SHA"
+        run: python3 -I ci/bits.py publish --dir "$RUNNER_TEMP/vivado" --sha "$GITHUB_SHA" --allow-empty
 
   # A core's lane: 3 the entry by key, 6 the app and 11 the .cor (tools/pack_core.sh: the pinned SDK, the core's TOML A and B, its
   # library), 13 deliver (the artifact deliver-<id>)

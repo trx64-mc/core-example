@@ -73,7 +73,8 @@ Rules for both machines of yours (and for the builder):
 - The runner has one label and no default label. Its job-started hook refuses every job but a push or dispatch run of `pipeline.yml`.
 - `ci/check_workflows.py` (lint) is red for any other `runs-on` and for such a job without the guard.
 - `[vivado] timeout_minutes` limits each build. The rented server's one job builds all missing bitstreams: with a 100T among them its limit is twice that, at
-  most 340 minutes. A build that fails does not stop the others, and the good ones are published.
+  most 340 minutes. A build that fails does not stop the others, and the good ones are published, also when the job runs into its timeout while the 100T builds (the 50T one is built first). When every build failed, `bits_publish` says so and
+  ends green, so that the cores that need no new bitstream go on; the lane that lacks one is red at its fetch.
 - Every Vivado job of your machines uploads its logs and reports, also when the build failed, was cancelled or ran into the job's
   timeout (`if: always()`): `logs-vivado-<id>` (host `local`) or `logs-vivado-ephemeral`, kept 7 days, with `vivado.log`,
   `utilization*.rpt`, `timing.rpt`, `route_status.rpt` and `wns.txt` of `build/<id>/out/` and the log and reports Vivado left in

@@ -13,6 +13,7 @@
   P7  tools/cor_part.py packs a .cor for the XC7A100T with an SDK that knows one part and with one that knows both
   P8  the dispatcher names both bitstreams in entries, missing and the work order; a core without the line has one, as before
   P9  ci/release.py: two .cor files in one release, with manifest.json bitstream_100t; one part: the files and the text of before
+  P10 ci/bits.py publish: nothing built (every Vivado build failed) ends with a message and no traceback; rc 1 by hand, rc 0 with --allow-empty (the lanes of the other cores go on)
 """
 import contextlib
 import io
@@ -192,5 +193,17 @@ with tempfile.TemporaryDirectory() as td:
           and body == "Release of core `example` (Example 1.0.0) from commit `bbbbbbbb` of o/r, made by its pipeline: example.cor, manifest.json, SHA256SUMS. Bitstream entry `e50`, SDK sdk-1.",
           "P9 one part: the files and the text of before")
 release.ghrel.Api = real_api
+
+# P10
+with tempfile.TemporaryDirectory() as td:
+    for top, allow in ((os.path.join(td, "none"), False), (td, False), (td, True), (os.path.join(td, "none"), True)):
+        out = io.StringIO()
+        try:
+            with contextlib.redirect_stdout(out):
+                rc = bits.cmd_publish(top, "b" * 40, allow)
+            msg = out.getvalue()
+        except SystemExit as e:
+            rc, msg = 1, str(e)
+        check(("nothing to publish" in msg) and rc == (0 if allow else 1), "P10 publish with nothing built: %s, allow_empty=%s: %s" % ("a missing folder" if "none" in top else "an empty folder", allow, msg.strip()[:60]))
 print("test_parts: %s" % ("%d failed" % fails if fails else "ok"))
 sys.exit(1 if fails else 0)

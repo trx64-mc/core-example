@@ -11,8 +11,11 @@ a core's id for the XC7A50T, <id>_100t for the XC7A100T (MultiCore T53); an entr
     python3 ci/bits.py stage <id> --build B --to DIR [--entry E]
                                                              DIR/<entry>/ from tools/build_core.sh's output folder B (what publish takes);
                                                              --entry: the dispatcher's entry (a machine without the code-hash libraries)
-    python3 ci/bits.py publish --dir DIR [--sha C]           every DIR/<entry>/ as its release: its key file must be this tree's entry, the
-                                                             bitstream there, WNS not negative
+    python3 ci/bits.py publish --dir DIR [--sha C] [--allow-empty]
+                                                             every DIR/<entry>/ as its release: its key file must be this tree's entry, the
+                                                             bitstream there, WNS not negative. Nothing in DIR (every Vivado build failed): a message and
+                                                             rc 1; with --allow-empty (the pipeline) the same message and rc 0, so the lanes of the cores
+                                                             that need no new bitstream go on and the lane that lacks one is red at its own fetch
 
 The releases are searched in [releases] repository (empty: this repository) with [releases] tag_prefix. publish writes to [releases] repository only.
 """
@@ -158,7 +161,13 @@ def wns_ok(d, cid):
     return w >= 0, "WNS %s ns" % parts[1]
 
 
-def cmd_publish(top, sha):
+def cmd_publish(top, sha, allow_empty=False):
+    if not os.path.isdir(top) or not any(ENTRY_RE.match(e) and os.path.isdir(os.path.join(top, e)) for e in os.listdir(top)):
+        msg = "bits: nothing to publish: %s holds no <id>-<key> folder (every Vivado build of this run failed or left nothing)" % top
+        if allow_empty:
+            print(msg)
+            return 0
+        raise SystemExit(msg)
     repo, prefix = places()[0]
     api = ghrel.Api(repo)
     if not api.token:
@@ -170,6 +179,8 @@ def cmd_publish(top, sha):
         if not m or not os.path.isdir(d):
             continue
         cid = m.group(1)
+        if not os.path.isfile(os.path.join(d, "key")):
+            raise SystemExit("bits: %s has no key file" % entry)
         kv = dict(line.split(" ", 1) for line in open(os.path.join(d, "key")).read().splitlines() if " " in line)
         if kv.get("entry") != entry:
             raise SystemExit("bits: %s/key names %r" % (entry, kv.get("entry")))
@@ -223,7 +234,7 @@ def main(argv):
         if len(argv) >= 2 and argv[0] == "stage" and opt(argv, "--build") and opt(argv, "--to"):
             return cmd_stage(argv[1], opt(argv, "--build"), opt(argv, "--to"), opt(argv, "--entry"))
         if argv and argv[0] == "publish" and opt(argv, "--dir"):
-            return cmd_publish(opt(argv, "--dir"), opt(argv, "--sha"))
+            return cmd_publish(opt(argv, "--dir"), opt(argv, "--sha"), "--allow-empty" in argv)
     except ghrel.Error as e:
         raise SystemExit("bits: %s" % e)
     raise SystemExit(__doc__)

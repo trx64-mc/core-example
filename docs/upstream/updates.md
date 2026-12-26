@@ -33,6 +33,9 @@ does nothing builds the 50T as before. To build both from one commit, take over 
 5. Do **not** take `tools/build_core.sh`, `tools/build_core.tcl` or `tools/stage_core.py`: they are in the 50T key and did not change for this.
 6. Add `parts = ["t50", "t100"]` to `cores/<id>/core.toml`.
 
+A repository that builds on a builder (`ci/builder_bits.sh`) takes two steps, not one: first the new scripts (steps 1 to 5) to `main`, and in a second change the `parts` line (step 6). The
+builder works out the entry names it allows with the key code of `main`, so a change that brings the 100T names and asks for them in the same commit is refused as key drift.
+
 `python3 ci/keys.py <id>` must print the same entry before and after.
 
 Then check the core itself. `python3 tools/build_part.py <id>_100t --stage-only` stops when
