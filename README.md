@@ -1,6 +1,6 @@
 # core-example
 
-A complete, working core for TRX64U MultiCore on the C64 Ultimate and the Ultimate 64 Elite II (XC7A50T), to try things out and to copy from.
+A complete, working core for TRX64U MultiCore on the C64 Ultimate and the Ultimate 64 Elite II (XC7A50T, and XC7A100T as a second build), to try things out and to copy from.
 
 It holds one core, `cores/example`: a test picture on HDMI and on the A/V port, its own menu app with one page that picks the picture, network and file access on
 the USB stick and the SD card, and the way back to the host menu. Every file its bitstream is built from is in this repository; the build fetches nothing but the

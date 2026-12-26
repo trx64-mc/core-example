@@ -45,6 +45,10 @@ and the result.
 - `tools/build_core.sh`, `tools/build_core.tcl`, `tools/stage_core.py`;
 - the part, `[vivado] image`, `core.toml`'s `features`, `defs`, `rtl`, `layer2_extra`, `vhdl2008`, `include_dirs`, `data_files`.
 
+A core with `parts = ["t50", "t100"]` in its `core.toml` has a second bitstream, `<id>_100t`, with a key, an entry and a log of its own: the same files and
+`tools/build_part.py`, the part XC7A100T. The 50T's key does not hold that script, so a change for the 100T builds no 50T bitstream. In `missing`, in the work
+order (`bits:<id>_100t`) and in `logs-vivado-<id>_100t` it stands by its own name. The core's lane needs both entries.
+
 Every file of the stage is in this repository; staging and Vivado need no network. Only the app tests (`tools/harness.py`) fetch the
 foundation commit of `sdk.pin`, once, into `build/foundation/`.
 
@@ -68,6 +72,8 @@ Rules for both machines of yours (and for the builder):
   (host `builder`: a push only; a dispatch always needs the approval).
 - The runner has one label and no default label. Its job-started hook refuses every job but a push or dispatch run of `pipeline.yml`.
 - `ci/check_workflows.py` (lint) is red for any other `runs-on` and for such a job without the guard.
+- `[vivado] timeout_minutes` limits each build. The rented server's one job builds all missing bitstreams: with a 100T among them its limit is twice that, at
+  most 340 minutes. A build that fails does not stop the others, and the good ones are published.
 - Every Vivado job of your machines uploads its logs and reports, also when the build failed, was cancelled or ran into the job's
   timeout (`if: always()`): `logs-vivado-<id>` (host `local`) or `logs-vivado-ephemeral`, kept 7 days, with `vivado.log`,
   `utilization*.rpt`, `timing.rpt`, `route_status.rpt` and `wns.txt` of `build/<id>/out/` and the log and reports Vivado left in
@@ -95,7 +101,7 @@ What a run does:
    `{"version": 1, "sha": "<commit>", "lanes": ["bits:<id>", ...], "entries": ["<id>-<key>", ...]}`, one entry per core whose key no release holds.
 2. The builder computes the names itself with `ci/keys.sh --data <the commit>` of this repository's `main` (the key code: `ci/keys.sh`,
    `ci/keys.py`, `ci/code_hash.py`, `ci/codehash-requirements.txt`, `tools/trx64cfg.py`). An entry it does not compute is refused (key drift).
-3. Per entry it runs `ci/builder_bits.sh <id>` of the commit in its Vivado image: `tools/build_core.sh <id>` (negative WNS fails), then
+3. Per entry it runs `ci/builder_bits.sh <id>` (`<id>_100t` for the XC7A100T; the file in the entry is then `<id>_100t.bit`) of the commit in its Vivado image: `tools/build_core.sh <id>` (negative WNS fails), then
    `ci/bits.py stage`. The release `bit-<id>-<key>` holds `<id>.bit`, `key`, `wns.txt`, `reports.tar.gz` (the reports and `vivado.log.gz`)
    and `SHA256SUMS`; `ci/bits.py fetch` reads it like one of its own.
 4. The builder posts the statuses `builder/bits-<id>` and `builder/order` on the commit, and its App lets the job `bitstreams` through,

@@ -3,6 +3,8 @@
 """The bitstream key of a core (T279.1 P-5): 16 hex digits over the normalised content (ci/code_hash.py: comments and documentation drop
 out) of every tracked file its gateware reads, as the git index of a commit holds them, and the build values of core.toml.
 
+A core for both FPGA parts (core.toml `parts`, MultiCore T53) has two bitstreams, the targets <id> and <id>_100t: each its own entry. <id> below is a target.
+
     python3 ci/keys.py <id> [--commit C]       print the entry <id>-<key>
     python3 ci/keys.py --all [--commit C]      print {"<id>": "<id>-<key>", ...} for trx64.toml [fork] cores
     python3 ci/keys.py names                   print the entry of each of trx64.toml [fork] cores, one per line
@@ -15,7 +17,8 @@ packaging, not gateware; tools/trx64cfg.py keeps every gateware input out of the
 tools/build_core.tcl and tools/stage_core.py; and every file cores/<id>/stage.toml names outside the core's folder (the staged host, common and
 vendor files, all in this repository). The text beside them: the part, trx64.toml vivado.image, core.toml's features, defs, rtl, layer2_extra, vhdl2008, include_dirs and
 data_files (a new version or name moves no key; a build key added later enters only when the core sets it). The same content gives the same key in every
-fork that has not changed it. Needs the pinned code-hash libraries
+fork that has not changed it. The 100T's key has its part in the text and tools/build_part.py beside those files, nothing else is different; `parts` itself is
+in no key, so naming the 100T moves no 50T key. Needs the pinned code-hash libraries
 (CODE_HASH_LIBS; the build image has them): without them there is no key.
 """
 import hashlib
@@ -32,8 +35,8 @@ sys.path.insert(0, os.path.join(ROOT, "tools"))
 import trx64cfg  # noqa: E402
 
 DATA = ROOT   # the tree that is hashed (--data DIR); the code is always this tree's
-PART = "xc7a50tfgg484-1"
 BUILD_FILES = ["tools/build_core.sh", "tools/build_core.tcl", "tools/stage_core.py"]
+PART_FILES = {"t50": [], "t100": ["tools/build_part.py"]}      # beside BUILD_FILES in that part's key
 # The core.toml values in every key, set or not (v0.1.6). A build key added later goes into CORE_KEYS only: it enters the build values when a
 # core sets it, so a new key moves no key of a core that does not use it.
 CORE_KEYS_ALWAYS = ["features", "defs", "rtl", "layer2_extra", "vhdl2008", "include_dirs", "data_files"]
@@ -53,8 +56,9 @@ def staged(cid, commit=None):
     return sorted(set(f for f in files.values() if not f.startswith("cores/%s/" % cid)))
 
 
-def specs(cid, core, commit=None):
-    s = ["cores/%s" % cid] + BUILD_FILES + [":(literal)" + f for f in staged(cid, commit)]
+def specs(target, core, commit=None):
+    cid, part = trx64cfg.split_target(target)
+    s = ["cores/%s" % cid] + BUILD_FILES + PART_FILES[part] + [":(literal)" + f for f in staged(cid, commit)]
     s += [":(exclude)cores/%s/%s" % (cid, x) for x in ("app/**", "sim/**", "logo/**", "core.toml") + install_paths(core)]
     return s
 
@@ -90,8 +94,11 @@ def build_values(core):
     return {k: core.get(k, "") for k in CORE_KEYS if k in CORE_KEYS_ALWAYS or k in core}
 
 
-def entry(cid, commit=None, image=None):
+def entry(target, commit=None, image=None):
+    cid, part = trx64cfg.split_target(target)
     core = core_at(cid, commit)
+    if part not in trx64cfg.parts(core, "cores/%s/core.toml" % cid):
+        raise SystemExit("keys: cores/%s/core.toml `parts` does not name %s" % (cid, part))
     if image is None:
         image = trx64cfg.load(strict=True)[0]["vivado"]["image"]
     code_hash = [sys.executable, "-I", os.path.join(HERE, "code_hash.py")]
@@ -101,13 +108,18 @@ def entry(cid, commit=None, image=None):
         if commit:
             env["GIT_INDEX_FILE"] = os.path.join(td, "index")
             run(["git", "read-tree", commit], env=env)
-        idx = run(["git", "ls-files", "-s", "--"] + specs(cid, core, commit), env=env)
+        idx = run(["git", "ls-files", "-s", "--"] + specs(target, core, commit), env=env)
     if not idx.strip():
         raise SystemExit("keys: no tracked file of core %s" % cid)
     body = run(code_hash + ["index"], input=idx)
     build = build_values(core)
-    extra = "%s %s %s\n" % (PART, image, json.dumps(build, sort_keys=True))
-    return "%s-%s" % (cid, hashlib.sha256(body + extra.encode()).hexdigest()[:16])
+    extra = "%s %s %s\n" % (trx64cfg.PARTS[part]["part"], image, json.dumps(build, sort_keys=True))
+    return "%s-%s" % (target, hashlib.sha256(body + extra.encode()).hexdigest()[:16])
+
+
+def all_targets(cfg, commit=None):
+    """Every bitstream of trx64.toml [fork] cores: each core's targets, as its core.toml of the commit names the parts."""
+    return [t for c in cfg["fork"]["cores"] for t in trx64cfg.targets(c, core_at(c, commit))]
 
 
 def use_data(d):
@@ -134,13 +146,13 @@ def main(argv):
             argv = argv[:i] + argv[i + 2:]
     if argv == ["names"]:
         cfg = trx64cfg.load(strict=True)[0]
-        for c in cfg["fork"]["cores"]:
+        for c in all_targets(cfg, commit):
             print(entry(c, commit, cfg["vivado"]["image"]))
     elif len(argv) == 2 and argv[0] == "specs":
-        print("\n".join(specs(argv[1], trx64cfg.core(argv[1]))))
+        print("\n".join(specs(argv[1], trx64cfg.core(trx64cfg.split_target(argv[1])[0]))))
     elif argv == ["--all"]:
         cfg = trx64cfg.load(strict=True)[0]
-        print(json.dumps({c: entry(c, commit, cfg["vivado"]["image"]) for c in cfg["fork"]["cores"]}, sort_keys=True))
+        print(json.dumps({c: entry(c, commit, cfg["vivado"]["image"]) for c in all_targets(cfg, commit)}, sort_keys=True))
     elif len(argv) == 1 and not argv[0].startswith("-"):
         print(entry(argv[0], commit))
     else:

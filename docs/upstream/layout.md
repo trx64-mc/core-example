@@ -39,6 +39,7 @@ Three optional build keys, for a core that was built in MultiCore with these swi
 | `vhdl2008` | `false` | `true`: every `.vhd` file of `rtl` is read with `read_vhdl -vhdl2008 -library work`. |
 | `include_dirs` | `[]` | Directories relative to `cores/<id>/`, passed to `synth_design -include_dirs` (as absolute paths of the stage). |
 | `data_files` | `[]` | Files relative to `cores/<id>/`, copied into `host/` of the stage, which is Vivado's working directory (for a `$readmemh`). Two files may not share a name, and none may replace a host file. |
+| `parts` | `["t50"]` | The FPGA parts the core is built for: `["t50"]` (XC7A50T) or `["t50", "t100"]` (XC7A100T too, [updates.md](updates.md#both-fpga-parts)). It moves no bitstream key. |
 
 A path stays inside `cores/<id>/`, exists, has no `..`, uses only `A-Z a-z 0-9 . _ + / -`, and is not under `app/`, `sim/` or `logo/` (not staged, or moves no key). `include_dirs = ["."]` is the core folder itself. A wrong value stops
 the build with a message that names `core.toml` and the key.

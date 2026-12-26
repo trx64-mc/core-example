@@ -19,6 +19,33 @@ A changed gateware file moves the bitstream key, so the next run needs Vivado or
 
 The scripts and workflows are yours after you copied them; there is no merge from this repository any more. Look here when you want something newer and take what you need.
 
+## Both FPGA parts
+
+The board exists with two FPGAs: the XC7A50T (`t50`) and the XC7A100T (`t100`). A `.cor` is for one of them, and the host refuses the other part's file. A repository that
+does nothing builds the 50T as before. To build both from one commit, take over from here:
+
+1. Copy whole (new files): `tools/build_part.py`, `tools/cor_part.py`, `tests/tools/test_parts.py`.
+2. Copy whole when you did not change them: `ci/bits.py`, `ci/builder_bits.sh`, `ci/dispatch.py`, `ci/lane.sh`, `ci/release.py`, `ci/ephemeral/vivado_build.sh`,
+   `tools/build_local.sh`, `tools/pack_core.sh`, `tests/tools/test_sdk_built.py`, `.github/workflows/matrix.yml`.
+3. `ci/keys.py`: copy it whole, then put your own lines `BUILD_FILES = ...` and `CORE_KEYS = ...` back: a change of either moves your 50T key. `tools/trx64cfg.py` and
+   `ci/lint.sh`: merge the change into yours (repositories differ in them).
+4. In `.github/workflows/pipeline.yml` move the registry's commit in both `uses:` lines to one that keeps the other part's table (the registry's README, "Two parts, one entry").
+5. Do **not** take `tools/build_core.sh`, `tools/build_core.tcl` or `tools/stage_core.py`: they are in the 50T key and did not change for this.
+6. Add `parts = ["t50", "t100"]` to `cores/<id>/core.toml`.
+
+`python3 ci/keys.py <id>` must print the same entry before and after.
+
+Then check the core itself. `python3 tools/build_part.py <id>_100t --stage-only` stops when
+
+- the lines `set part xc7a50tfgg484-1` and `set fpga_type 2` are not there exactly once in the staged Tcl files (your own `build.tcl` or a file it sources);
+- a staged `.tcl`, `.xdc`, `.prj` or `.xci` file names the 50T: a MIG project needs a version for the 100T.
+
+By eye: `LOC`, `BEL` and `pblock` lines (`.xdc`, `.tcl`, `(* LOC *)` in Verilog, `attribute` in VHDL) with slice, block RAM, DSP or clock sites. The sites of the two parts differ: `SLICE_X26Y120`
+is on the 50T and not on the 100T. Vivado warns and places such a cell anywhere, so `tools/build_part.py` makes that warning red. The pins are the same on both parts. The IP cache
+(`tools/vivado_lib.tcl` `trx_ip`) has the part in its key already. Timing is a new result: the 100T is a larger chip with the same speed grade, and each part must meet it.
+
+A missing 100T bitstream turns the core's lane red, and no release is made: a release holds both parts or, without the line, one. Vivado runs twice for a changed gateware file.
+
 ## An older fork with a `blocks/` folder and no `blocks.pin`
 
 It keeps working as it is: `blocks/` holds its files. Do not merge this repository's `main` into it any more. `adopt` needs `blocks.pin` and a

@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Bitstream entries by key (T279.1 P-5, D8, D9): an entry <id>-<key> (ci/keys.py) is the GitHub release <prefix>bit-<entry> with
-<id>.bit, wns.txt, the reports, vivado.log.gz, key and SHA256SUMS. Vivado runs only for a key no release holds.
+<id>.bit, wns.txt, the reports, vivado.log.gz, key and SHA256SUMS. Vivado runs only for a key no release holds. <id> is a bitstream's name everywhere here:
+a core's id for the XC7A50T, <id>_100t for the XC7A100T (MultiCore T53); an entry never holds a bitstream of the other part.
 
     python3 ci/bits.py where <entry>                         print "<repository> <tag>" of the release that holds it; exit 1 when none does
-    python3 ci/bits.py missing                               print the JSON list of trx64.toml's cores whose entry no release holds, and
+    python3 ci/bits.py missing                               print the JSON list of the bitstreams of trx64.toml's cores whose entry no release holds, and
                                                              {"<id>": "<entry>"} on a second line
     python3 ci/bits.py fetch <id> --out DIR                  DIR/<entry>/ from its release (every file checked against SHA256SUMS), then DONE
     python3 ci/bits.py stage <id> --build B --to DIR [--entry E]
@@ -31,7 +32,7 @@ import ghrel  # noqa: E402
 import keys  # noqa: E402
 import trx64cfg  # noqa: E402
 
-ENTRY_RE = re.compile(r"^([a-z][a-z0-9_]{1,23})-([0-9a-f]{16})$")
+ENTRY_RE = re.compile(r"^([a-z][a-z0-9_]{1,23}(?:_100t)?)-([0-9a-f]{16})$")
 REPORTS = ["timing.rpt", "utilization.rpt", "route_status.rpt", "wns.txt"]
 # Vivado's header lines that name the machine and the folder it ran in (the log's "# Running On", "# Current directory", a report's "| Host"):
 # an entry is published, so stage keeps their label and leaves the value out (T321 review; the builder filters a failed build's logs the same way)
@@ -50,6 +51,13 @@ def copy_redacted(src, dst, gz=False):
     with open(src, "rb") as i, (gzip.open(dst, "wb") if gz else open(dst, "wb")) as o:
         for line in i:
             o.write(redact(line))
+
+
+def check_part(bit, target):
+    """A 100T entry needs the 100T's IDCODE; a 50T entry refuses a bitstream that says 100T."""
+    want, got = trx64cfg.split_target(target)[1], trx64cfg.part_of_bit(open(bit, "rb").read())
+    if got != want and (got or want != "t50"):
+        raise SystemExit("bits: %s is a bitstream of %s, %s wants %s" % (bit, got or "no known part", target, want))
 
 
 def own_repo():
@@ -84,8 +92,8 @@ def missing_msg(cid, entry):
     msg = "no bitstream for %s: no release %s." % (entry, tags)
     if host == "none":
         msg += (" Vivado host is none (trx64.toml [vivado] host): build it on a machine with your vivado-env image and publish it -"
-                " tools/build_local.sh %s --publish (docs/upstream/build-local.md) - or set host to local or ephemeral"
-                " (docs/upstream/runner-local.md, docs/upstream/runner-ephemeral.md)." % cid)
+                " tools/build_local.sh %s --publish%s (docs/upstream/build-local.md) - or set host to local or ephemeral"
+                " (docs/upstream/runner-local.md, docs/upstream/runner-ephemeral.md)." % (trx64cfg.split_target(cid)[0], " --part t100" if trx64cfg.split_target(cid)[1] == "t100" else ""))
     elif host == "builder":
         msg += (" Vivado host is builder: the maintainer's builder did not publish it (the commit's statuses builder/bits-%s and"
                 " builder/order say why; docs/upstream/pipeline.md)." % cid)
@@ -121,6 +129,7 @@ def cmd_stage(cid, build, to, entry=None):
     bit = os.path.join(build, cid + ".bit")
     if not os.path.isfile(bit) or not os.path.getsize(bit):
         raise SystemExit("bits: no %s" % bit)
+    check_part(bit, cid)
     d = os.path.join(to, entry)
     shutil.rmtree(d, ignore_errors=True)
     os.makedirs(d)
@@ -173,6 +182,7 @@ def cmd_publish(top, sha):
         files = {f: os.path.join(d, f) for f in sorted(os.listdir(d)) if f not in ("SHA256SUMS", "DONE")}
         if cid + ".bit" not in files:
             raise SystemExit("bits: %s holds no %s.bit" % (entry, cid))
+        check_part(files[cid + ".bit"], cid)
         body = ("Bitstream entry `%s` of core `%s`, %s, built from commit `%s` (%s). Made by ci/bits.py publish; the pipeline fetches it "
                 "by its key." % (entry, cid, why, kv.get("commit", "?"), sha or "?"))
         api.publish("%sbit-%s" % (prefix, entry), sha or kv.get("commit"), files, body, prerelease=True)
@@ -184,7 +194,7 @@ def cmd_publish(top, sha):
 
 def cmd_missing():
     cfg = trx64cfg.load(strict=True)[0]
-    ents = {c: keys.entry(c, image=cfg["vivado"]["image"]) for c in cfg["fork"]["cores"]}
+    ents = {c: keys.entry(c, image=cfg["vivado"]["image"]) for c in keys.all_targets(cfg)}
     miss = [c for c, e in sorted(ents.items()) if where(e)[1] is None]
     print(json.dumps(miss))
     print(json.dumps(ents, sort_keys=True))
