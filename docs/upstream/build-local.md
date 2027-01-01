@@ -42,7 +42,10 @@ tools/build_local.sh mycore
 
 The last lines are the WNS, the `.cor`'s path, its size and its SHA-256.
 
-Options: `--image TAG` (another Vivado image), `--bit FILE` (skip Vivado, pack this bitstream), `--publish` (below).
+A core with `parts = ["t50", "t100"]` runs the steps for each part, the XC7A50T first. The 100T's bitstream is `build/mycore_100t/out/mycore_100t.bit`
+(`tools/build_part.py mycore_100t`), its `.cor` is `build/mycore/mycore_100T.cor`. `--part t50` or `--part t100` builds one of them.
+
+Options: `--part t50|t100`, `--image TAG` (another Vivado image), `--bit FILE` (skip Vivado, pack this bitstream), `--publish` (below).
 
 Single steps:
 
@@ -50,6 +53,7 @@ Single steps:
 |---|---|
 | the stage only, no Vivado | `tools/build_core.sh mycore --stage-only` |
 | Vivado until synthesis | `tools/build_core.sh mycore --stop synth` (inside the image) |
+| the stage or Vivado for the XC7A100T | `python3 tools/build_part.py mycore_100t --stage-only`, without the option inside the image |
 | the app only | `tools/pack_core.sh mycore --app-only` |
 | a published entry by hand, no Vivado | `python3 ci/bits.py fetch mycore --out build/entries` (the release `<prefix>bit-<id>-<key>` of `[releases] repository`), then `tools/pack_core.sh mycore --bit build/entries/<entry>/mycore.bit` |
 | the lint of the pipeline | `ci/lint.sh tree`, `ci/lint.sh core:mycore` |

@@ -1,6 +1,6 @@
 # The example core
 
-`cores/example/` is a large core (D10): one full bitstream of the XC7A50T with the MultiCore host top and the core's module. It shows a
+`cores/example/` is a large core (D10): one full bitstream (one for the XC7A50T, one for the XC7A100T) with the MultiCore host top and the core's module. It shows a
 test picture on HDMI and on the A/V port, has its own menu app with one page that picks the picture, uses the network and the files on the
 USB stick and the SD card through the base, and returns to the host menu. It has no drive, no IEC bus, no cartridge port and no sound.
 

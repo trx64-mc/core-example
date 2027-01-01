@@ -59,6 +59,7 @@ core of `[fork] cores` as maintained, and `listed`, which it hands on as `<id>=<
 
 The registry's workflow reads the published release, downloads every `.cor`, checks it against GitHub's digest and `SHA256SUMS`, writes
 `cores/<id>.toml` from the `.cor`'s manifest (id, name, version, IDCODE; the part from the IDCODE; URL, size and SHA-256 from the asset),
+(a release with `<id>.cor` and `<id>_100T.cor` gives one entry with both tables, `[t50]` and `[t100]`, under one signature)
 runs the registry's own checks, signs the entries with `REGISTRY_SSH_KEY`, forks the registry into your account with `REGISTRY_TOKEN`
 when needed and opens the pull request. The release carries no `registry-entry.json` any more. The call passes the secrets by name
 (`REGISTRY_APP_KEY`, `REGISTRY_TOKEN`, `REGISTRY_SSH_KEY`) and the variable `REGISTRY_APP_ID` as an input: `secrets: inherit` does not

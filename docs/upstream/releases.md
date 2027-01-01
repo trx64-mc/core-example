@@ -18,7 +18,8 @@ Its files:
 | File | Content |
 |---|---|
 | `<id>.cor` | the core: bitstream, app, menu record, icon (`cor_pack.py check` passed in the core lane) |
-| `manifest.json` | `version` (the `.cor`'s own, see below), `core`, `name`, `commit`, `ref`, `source`, `tag`, `files` (SHA-256 and size of each), `bitstream` (entry, its release, the bitstream's SHA-256), `sdk` (the SDK that was built: the pin's, or the trial's of `[sdk] release`, from `.sdk/BUILT.json`) |
+| `<id>_100T.cor` | only for a core with `parts = ["t50", "t100"]`: the same core for the XC7A100T, from the same commit, with the same version and app. On the card it is `<id>.cor` too |
+| `manifest.json` | `version` (the `.cor`'s own, see below), `core`, `name`, `commit`, `ref`, `source`, `tag`, `files` (SHA-256 and size of each), `bitstream` (entry, its release, the bitstream's SHA-256), `bitstream_100t` (the same for the XC7A100T, when there is one), `sdk` (the SDK that was built: the pin's, or the trial's of `[sdk] release`, from `.sdk/BUILT.json`) |
 | `SHA256SUMS` | every other file |
 
 The form is that of MultiCore's hand-over contract §1-2 ([multicore/handover-contract.md](multicore/handover-contract.md)): MultiCore

@@ -164,13 +164,15 @@ jobs:
   # `secrets: inherit` does not reach a workflow of another owner (trx64-mc/registry): the secrets are passed by name. The call is pinned to a
   # commit of the registry; the workflow runs its own code from that commit, and its .cor check takes cor_pack, descrec and libtab from the
   # newest SDK release (registry #22, T321 S1). A fork changes only its secrets and trx64.toml.
+  # T53: this commit cannot read a .txu or .cor of the XC7A100T and does not keep the other part's table. After the registry's branch t53-100t is merged on GitHub, move
+  # the pin in this job and in registry_check below to its merge commit, before a core with parts = ["t50", "t100"] is released.
   registry:
     name: Registry entries (publish-entry.yml of the registry)
     needs: [matrix, prerelease, registry_config]
     if: ${{ !cancelled() && needs.prerelease.result == 'success' && needs.matrix.outputs.registry == 'true' && needs.registry_config.outputs.publish == 'true' }}
     permissions:
       contents: read
-    uses: trx64-mc/registry/.github/workflows/publish-entry.yml@2a65fdb24316138cc145cf82806926863e7ccc28
+    uses: trx64-mc/registry/.github/workflows/publish-entry.yml@7f5718379e6a396ea02e1c0575c48f5a33a84e06
     with:
       release: ${{ needs.prerelease.outputs.tags }}
       release-repository: ${{ needs.registry_config.outputs.release_repository }}
@@ -192,7 +194,7 @@ jobs:
     if: ${{ !cancelled() && needs.matrix.result == 'success' && needs.matrix.outputs.publish == 'true' && github.ref_type == 'branch' }}
     permissions:
       contents: read
-    uses: trx64-mc/registry/.github/workflows/publish-entry.yml@2a65fdb24316138cc145cf82806926863e7ccc28
+    uses: trx64-mc/registry/.github/workflows/publish-entry.yml@7f5718379e6a396ea02e1c0575c48f5a33a84e06
     with:
       cor-artifact: deliver-*
 

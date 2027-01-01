@@ -28,6 +28,8 @@ case "$group" in
     python3 -I tests/tools/test_trx64cfg.py || bad "tests/tools/test_trx64cfg.py"
     python3 -I tests/tools/test_build_keys.py || bad "tests/tools/test_build_keys.py"
     python3 -I tests/tools/test_install_keys.py || bad "tests/tools/test_install_keys.py"
+    step "both FPGA parts (tests/tools/test_parts.py)"
+    python3 -I tests/tools/test_parts.py || bad "tests/tools/test_parts.py"
     step "the foundation's test harness in a core's repository (made-up foundation and repository, T341)"
     python3 -I tests/tools/test_harness.py || bad "tests/tools/test_harness.py"
     step "the source history and the stage maps (tests/tools/test_sources.py)"
@@ -85,6 +87,10 @@ PY
     python3 -I tools/layer2_ports.py check "$id" || bad "layer2_$id ports"
     step "the stage (tools/build_core.sh --stage-only)"
     tools/build_core.sh "$id" --stage-only || bad "stage"
+    if python3 -I tools/trx64cfg.py targets "$id" | grep -qx "${id}_100t"; then
+      step "the stage for the XC7A100T (tools/build_part.py --stage-only)"
+      python3 -I tools/build_part.py "${id}_100t" --stage-only || bad "stage of the 100T"
+    fi
     step "the app against the pinned SDK"
     if sdk_ready; then
       A="cores/$id/app" T="$HANDOFF/lint-$id"; rm -rf "$T"; mkdir -p "$T"

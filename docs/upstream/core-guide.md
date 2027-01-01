@@ -8,7 +8,7 @@ sections 4 and 6); do not follow its file names or its build steps.
 ## What a core is here
 
 A core is a **large core** (ADR-0065, [multicore/adr-0065-large-cores-only.md](multicore/adr-0065-large-cores-only.md)): one full
-bitstream of the XC7A50T that holds the host's top and your machine, packed with your app and an icon into one `.cor`. The host menu
+bitstream of the XC7A50T (and a second one of the XC7A100T, [updates.md](updates.md#both-fpga-parts)) that holds the host's top and your machine, packed with your app and an icon into one `.cor`. The host menu
 starts it; the way back to the menu is a reconfiguration from flash (below). There is no partition, no partial bitstream and no
 `pb_l2`. DFX cores belonged to 0.3.x; nothing builds one any more, so skip section 3 of the MultiCore guide.
 

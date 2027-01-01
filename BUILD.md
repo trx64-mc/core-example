@@ -13,6 +13,9 @@ builds the bitstream, the app and `build/example/example.cor`, and prints WNS, t
 (with `GITHUB_TOKEN`) also publishes the bitstream under its key, so the pipeline finds it. Details:
 [docs/upstream/build-local.md](docs/upstream/build-local.md).
 
+The example is built for both FPGA parts of the board (`cores/example/core.toml` `parts`): the command makes `example.cor` (XC7A50T) and `example_100T.cor`
+(XC7A100T). `--part t50` or `--part t100` makes one.
+
 ## In the pipeline
 
 Every push runs lint, the app, the `.cor` and the emulator round ([docs/upstream/pipeline.md](docs/upstream/pipeline.md)). This
